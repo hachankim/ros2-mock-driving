@@ -5,8 +5,12 @@ import roslibpy
 import time
 ros = roslibpy.Ros(host='localhost', port=9090)
 ros.run()
+publisher = roslibpy.Topic(ros, '/turtle1/cmd_vel', 'geometry_msgs/Twist')
 def scan_callback(msg):
     ranges = np.array(msg["ranges"])
+
+    move_cmd = {'linear': {'x': 0.0, 'y': 0.0, 'z': 0.0},
+                'angular': {'x': 0.0, 'y': 0.0, 'z': 0.0}}
 
     # LDS-02는 angle_increment = 1도 라고 가정
     front = np.r_[ranges[350:360], ranges[0:10]]
@@ -25,7 +29,14 @@ def scan_callback(msg):
     else:
         action = "go_forward"
 
+    if action == "turn_left":
+        move_cmd['angular']['z'] = 1.0
+    elif action == "turn_right":
+        move_cmd['angular']['z'] = -1.0
+    else:
+        move_cmd['linear']['x'] = 1.0
 
+    publisher.publish(roslibpy.Message(move_cmd))
 
     print("front:", round(front_dist, 2))
     print("left :", round(left_dist, 2))
@@ -36,6 +47,6 @@ listener = roslibpy.Topic(ros, '/scan', 'sensor_msgs/LaserScan')
 listener.subscribe(scan_callback)
 try:
     while ros.is_connected:
-        time.sleep(1)
+        time.sleep(1)  # 프로그램이 종료되지 않도록 대기
 except KeyboardInterrupt:
     ros.terminate()
