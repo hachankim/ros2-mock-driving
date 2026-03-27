@@ -3,9 +3,20 @@ import json
 import numpy as np
 import roslibpy
 import time
+import pymysql
+import pandas as pd
 ros = roslibpy.Ros(host='localhost', port=9090)
 ros.run()
 publisher = roslibpy.Topic(ros, '/turtle1/cmd_vel', 'geometry_msgs/Twist')
+conn = pymysql.connect(host='localhost', user='root', password='0000', db='rosdb',charset='utf8')
+cursor = conn.cursor()
+
+def send_to_sql(ranges,action):
+    ranges_json = json.dumps(ranges.tolist())
+    sql = "insert into lidardata (ranges, action) values (%s,%s)"
+    cursor.execute(sql, (ranges_json, action))
+    conn.commit()
+
 def scan_callback(msg):
     ranges = np.array(msg["ranges"])
 
@@ -42,6 +53,7 @@ def scan_callback(msg):
     print("left :", round(left_dist, 2))
     print("right:", round(right_dist, 2))
     print("action:", action)
+    send_to_sql(ranges, action)
 
 listener = roslibpy.Topic(ros, '/scan', 'sensor_msgs/LaserScan')
 listener.subscribe(scan_callback)
